@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}MRT Review{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2>传统审查模式</h2>
+  <p class="intro">
+    将手动回归测试用例粘贴在下方，系统会根据预置 Checklist 自动进行审查并给出建议。
+  </p>
+
+  {% if errors %}
+  <div class="alert alert-error">
+    <ul>
+      {% for error in errors %}
+      <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form method="post" class="review-form">
+    <label for="mrt_text">MRT 内容</label>
+    <textarea
+      id="mrt_text"
+      name="mrt_text"
+      rows="12"
+      placeholder="在此粘贴你的 MRT 测试用例..."
+    >{{ mrt_text or "" }}</textarea>
+    <button type="submit">Review</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h3>Checklist（参考）</h3>
+  <ul class="checklist">
+    {% for item in checklist %}
+    <li>
+      <strong>{{ item.id }} · {{ item.name }}</strong>
+      <p>{{ item.description }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if result %}
+<section class="panel">
+  <h3>审查结果</h3>
+  {% if result.summary %}
+  <p class="summary">{{ result.summary }}</p>
+  {% endif %}
+
+  {% if result.issues %}
+  <ul class="issues">
+    {% for issue in result.issues %}
+    <li>
+      <span class="tag">{{ issue.checklist_id }}</span>
+      <span class="severity">{{ issue.severity }}</span>
+      <p>{{ issue.feedback }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="success">未发现问题，Checklist 全部满足！</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+

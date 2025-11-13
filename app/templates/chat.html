@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Chatbot{% endblock %}
+
+{% block content %}
+<section class="panel chat">
+  <div class="chat-window" id="chat-window">
+    <div class="message assistant">
+      <div class="avatar">🤖</div>
+      <div class="bubble">你好，我是 MRT Review Agent。请先告诉我需要审查的 MRT 内容。</div>
+    </div>
+  </div>
+  <form id="chat-form" class="chat-form">
+    <textarea
+      id="chat-input"
+      rows="3"
+      placeholder="输入消息，按 Ctrl+Enter 发送"
+      required
+    ></textarea>
+    <button type="submit">发送</button>
+  </form>
+</section>
+
+<aside class="panel checklist-preview">
+  <h3>默认 Checklist</h3>
+  <ul class="checklist compact">
+    {% for item in checklist %}
+    <li>
+      <strong>{{ item.id }} · {{ item.name }}</strong>
+      <p>{{ item.description }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const chatWindow = document.getElementById("chat-window");
+  const chatForm = document.getElementById("chat-form");
+  const chatInput = document.getElementById("chat-input");
+  const messages = [];
+
+  function appendMessage(role, content) {
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${role}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = role === "user" ? "🧑" : "🤖";
+    wrapper.appendChild(avatar);
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerText = content;
+    wrapper.appendChild(bubble);
+
+    chatWindow.appendChild(wrapper);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  async function sendMessage(event) {
+    event.preventDefault();
+    const content = chatInput.value.trim();
+    if (!content) {
+      return;
+    }
+
+    appendMessage("user", content);
+    messages.push({ role: "user", content });
+    chatInput.value = "";
+    chatInput.focus();
+
+    try {
+      const response = await fetch("/chat/respond", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "未知错误");
+      }
+
+      const data = await response.json();
+      const reply = data.reply ?? "(未收到回复)";
+      appendMessage("assistant", reply);
+      messages.push({ role: "assistant", content: reply });
+    } catch (error) {
+      appendMessage("assistant", `调用失败：${error.message}`);
+    }
+  }
+
+  chatForm.addEventListener("submit", sendMessage);
+  chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.ctrlKey) {
+      sendMessage(event);
+    }
+  });
+</script>
+{% endblock %}
+
